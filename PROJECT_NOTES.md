@@ -11,8 +11,8 @@ A native, senior-friendly Android music downloader that receives YouTube links v
 3. **Car Audio Compatibility:** 
    - Non-ASCII Turkish characters normalized (`Ş -> S`, `ı -> i`, `ç -> c`, etc.).
    - MP3 ID3 tags written strictly in ID3v2.3 ISO-8859-1 format for legacy vehicular media compatibility.
-4. **USB OTG Sync:** Storage Access Framework (SAF) tree URI persistence, FAT32 detection/warnings, single-song and batch synchronization with duplicate avoidance.
-5. **UI & UX:** Jetpack Compose Material 3 dark theme, high contrast, synchronized marquee title scrolling (`velocity = 35.dp`), custom vertical scrollbar, total track badge counter, embedded Media3 ExoPlayer mini player.
+4. **USB OTG Sync:** Storage Access Framework (SAF) tree URI persistence, direct root directory synchronization (no subfolder), background automatic transfer upon download completion or device insertion. Real-time detection powered by BroadcastReceiver, StorageManager.StorageVolumeCallback (API 30+), and lifecycle ON_RESUME hooks.
+5. **UI & UX:** Jetpack Compose Material 3 dark theme, ultra-compact single-row USB status bar tailored for high-DPI displays, high contrast, synchronized marquee title scrolling (`velocity = 35.dp`), custom vertical scrollbar, total track badge counter, embedded Media3 ExoPlayer mini player.
 6. **Localization:** Bilingual architecture with automatic runtime resolution:
    - `values/strings.xml` (Default / English)
    - `values-tr/strings.xml` (Turkish)

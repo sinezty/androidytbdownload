@@ -191,6 +191,8 @@ class DownloadService : Service() {
                 addOption("-x")
                 addOption("--audio-format", "mp3")
                 addOption("--audio-quality", "320K")
+                addOption("--extractor-args", "youtube:player_client=android,web")
+                addOption("--concurrent-fragments", "4")
                 addOption("--embed-metadata")
                 addOption("--embed-thumbnail")
                 addOption("--no-playlist")
@@ -257,6 +259,28 @@ class DownloadService : Service() {
 
             sendCompletionNotification(meta.titleOriginal)
             Log.d(TAG, "Download finished successfully: $uniqueFileName")
+
+            // Auto-transfer to USB if connected and permission granted
+            try {
+                val usbRepo = app.container.usbRepository
+                val connectedUsb = usbRepo.getConnectedUsbVolume()
+                if (connectedUsb != null) {
+                    val savedVolume = usbRepo.getSavedVolume(connectedUsb.uuid)
+                    if (savedVolume != null && savedVolume.treeUri.isNotBlank()) {
+                        val treeUri = android.net.Uri.parse(savedVolume.treeUri)
+                        val ok = usbRepo.transferSongToUsb(
+                            song = finishedSong,
+                            treeUri = treeUri,
+                            volumeUuid = savedVolume.volumeUuid
+                        )
+                        if (ok) {
+                            Log.d(TAG, "Auto-transferred ${finishedSong.fileName} to USB root successfully")
+                        }
+                    }
+                }
+            } catch (e: Exception) {
+                Log.w(TAG, "Auto USB transfer skipped: ${e.message}")
+            }
 
         } catch (e: Exception) {
             Log.e(TAG, "Download failed for $videoId", e)

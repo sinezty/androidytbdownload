@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file.
 
+## [2.0.0] - 2026-10-13
+
+### Added
+- **Direct USB Root Storage:** Saved tracks are written directly to the USB drive root directory instead of creating a `/Muzik` subfolder.
+- **Automatic USB Background Transfer:** Completed downloads are automatically synced to the connected USB drive without requiring manual button clicks.
+- **Dynamic Real-Time USB Detection:** Registered hardware `BroadcastReceiver` and Android 11+ `StorageManager.StorageVolumeCallback` alongside `ON_RESUME` lifecycle triggers for immediate UI response upon USB insertion.
+- **Download Speed Optimization:** Configured yt-dlp with `--extractor-args "youtube:player_client=android,web"` to eliminate YouTube throttling, plus `--concurrent-fragments 4` for high-speed multi-threaded downloads.
+- **Compact High-DPI UI:** Streamlined USB status bar and header into a sleek, minimal single-row component, removing intrusive FAT32 text blocks.
+
 ## [1.0.0] - 2026-10-12
 
 ### Added

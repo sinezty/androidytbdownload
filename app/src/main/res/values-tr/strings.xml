@@ -18,7 +18,7 @@
     <string name="usb_card_title">USB Bellek</string>
     <string name="usb_card_insert">USB bellek takın</string>
     <string name="usb_card_connected_need_permission">%1$s takıldı (İzin gerekli)</string>
-    <string name="usb_card_ready">%1$s hazır (%2$s)</string>
+    <string name="usb_card_ready">%1$s hazır</string>
     <string name="usb_card_grant_permission">İzin Ver</string>
     <string name="usb_card_fat32_warning">Bu bellek arabada çalmayabilir. Bilgisayarda FAT32 olarak biçimlendirin.</string>
     <string name="usb_card_transfer_button">Belleğe Aktar</string>

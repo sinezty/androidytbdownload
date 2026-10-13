@@ -18,7 +18,7 @@
     <string name="usb_card_title">USB Drive</string>
     <string name="usb_card_insert">Insert USB drive</string>
     <string name="usb_card_connected_need_permission">%1$s connected (Permission required)</string>
-    <string name="usb_card_ready">%1$s ready (%2$s)</string>
+    <string name="usb_card_ready">%1$s ready</string>
     <string name="usb_card_grant_permission">Grant Permission</string>
     <string name="usb_card_fat32_warning">This drive may not play in your car. Please format as FAT32 on a computer.</string>
     <string name="usb_card_transfer_button">Transfer to Drive</string>

@@ -96,10 +96,8 @@ class UsbRepository(
         val rootTree = DocumentFile.fromTreeUri(context, treeUri) ?: return@withContext false
         if (!rootTree.canWrite()) return@withContext false
 
-        // Locate or create "Muzik" directory on USB
-        val targetDir = rootTree.findFile("Muzik")
-            ?: rootTree.createDirectory("Muzik")
-            ?: rootTree
+        // Directly write to root of USB drive
+        val targetDir = rootTree
 
         val targetName = song.fileName.ifBlank { localFile.name }
 

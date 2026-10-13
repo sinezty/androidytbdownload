@@ -51,6 +51,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -159,6 +160,85 @@ class MainActivity : ComponentActivity() {
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                         notificationPermissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
                     }
+                }
+
+                // Dynamic USB detection & Lifecycle Resume listener
+                val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+                DisposableEffect(lifecycleOwner) {
+                    val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+                        if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
+                            refreshUsbState()
+                        }
+                    }
+                    lifecycleOwner.lifecycle.addObserver(observer)
+
+                    val receiver = object : android.content.BroadcastReceiver() {
+                        override fun onReceive(c: android.content.Context?, intent: Intent?) {
+                            refreshUsbState()
+                        }
+                    }
+                    val mediaFilter = android.content.IntentFilter().apply {
+                        addAction(Intent.ACTION_MEDIA_MOUNTED)
+                        addAction(Intent.ACTION_MEDIA_UNMOUNTED)
+                        addAction(Intent.ACTION_MEDIA_REMOVED)
+                        addAction(Intent.ACTION_MEDIA_EJECT)
+                        addAction(Intent.ACTION_MEDIA_BAD_REMOVAL)
+                        addDataScheme("file")
+                    }
+                    val usbFilter = android.content.IntentFilter().apply {
+                        addAction(android.hardware.usb.UsbManager.ACTION_USB_DEVICE_ATTACHED)
+                        addAction(android.hardware.usb.UsbManager.ACTION_USB_DEVICE_DETACHED)
+                    }
+
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                        context.registerReceiver(receiver, mediaFilter, android.content.Context.RECEIVER_EXPORTED)
+                        context.registerReceiver(receiver, usbFilter, android.content.Context.RECEIVER_EXPORTED)
+                    } else {
+                        context.registerReceiver(receiver, mediaFilter)
+                        context.registerReceiver(receiver, usbFilter)
+                    }
+
+                    val storageManager = context.getSystemService(android.content.Context.STORAGE_SERVICE) as? android.os.storage.StorageManager
+                    var volumeCallback: android.os.storage.StorageManager.StorageVolumeCallback? = null
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && storageManager != null) {
+                        val cb = object : android.os.storage.StorageManager.StorageVolumeCallback() {
+                            override fun onStateChanged(volume: android.os.storage.StorageVolume) {
+                                refreshUsbState()
+                            }
+                        }
+                        volumeCallback = cb
+                        storageManager.registerStorageVolumeCallback(context.mainExecutor, cb)
+                    }
+
+                    onDispose {
+                        lifecycleOwner.lifecycle.removeObserver(observer)
+                        runCatching { context.unregisterReceiver(receiver) }
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && storageManager != null && volumeCallback != null) {
+                            runCatching { storageManager.unregisterStorageVolumeCallback(volumeCallback) }
+                        }
+                    }
+                }
+
+                // Automatic background transfer when USB is ready
+                LaunchedEffect(savedUsbVolume?.volumeUuid, songs, transferredVideoIds) {
+                    val vol = savedUsbVolume ?: return@LaunchedEffect
+                    if (isTransferring) return@LaunchedEffect
+                    val doneSongs = songs.filter { it.status == SongStatus.DONE && File(it.filePath).exists() }
+                    val untransferred = doneSongs.filter { it.videoId !in transferredVideoIds }
+                    if (untransferred.isEmpty()) return@LaunchedEffect
+
+                    isTransferring = true
+                    val uri = Uri.parse(vol.treeUri)
+                    for ((index, song) in untransferred.withIndex()) {
+                        transferProgressText = "${index + 1}/${untransferred.size}"
+                        usbRepository.transferSongToUsb(
+                            song = song,
+                            treeUri = uri,
+                            volumeUuid = vol.volumeUuid
+                        )
+                    }
+                    isTransferring = false
+                    transferProgressText = null
                 }
 
                 val usbTreeLauncher = rememberLauncherForActivityResult(
@@ -399,37 +479,37 @@ fun AppHeader(
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(16.dp),
+            .padding(horizontal = 16.dp, vertical = 6.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
+        Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
                     text = stringResource(R.string.app_name),
-                    style = MaterialTheme.typography.titleLarge,
+                    style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.clickable { onTitleClick() }.weight(1f)
                 )
                 if (songCount > 0) {
                     Surface(
                         color = MaterialTheme.colorScheme.surfaceVariant,
-                        shape = RoundedCornerShape(12.dp)
+                        shape = RoundedCornerShape(10.dp)
                     ) {
                         Text(
                             text = stringResource(R.string.song_count_badge, songCount),
-                            style = MaterialTheme.typography.labelLarge,
+                            style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
                         )
                     }
                 }
             }
 
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(4.dp))
 
             val storageText = if (isLowStorage) {
                 stringResource(R.string.storage_low, freeGb)
@@ -438,14 +518,14 @@ fun AppHeader(
             }
             Text(
                 text = storageText,
-                style = MaterialTheme.typography.bodyMedium,
+                style = MaterialTheme.typography.bodySmall,
                 color = if (isLowStorage) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
             )
 
-            Spacer(modifier = Modifier.height(4.dp))
+            Spacer(modifier = Modifier.height(3.dp))
             LinearProgressIndicator(
                 progress = { 1f - (freeGb.toFloat() / 64f).coerceIn(0f, 1f) },
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().height(3.dp),
                 color = if (isLowStorage) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
             )
         }
@@ -464,77 +544,87 @@ fun UsbCard(
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp),
+            .padding(horizontal = 16.dp, vertical = 4.dp),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceVariant
         )
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    imageVector = Icons.Default.Usb,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(28.dp)
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = stringResource(R.string.usb_card_title),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
-                )
-            }
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                imageVector = Icons.Default.Usb,
+                contentDescription = null,
+                tint = if (connectedUsb != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                modifier = Modifier.size(20.dp)
+            )
+            Spacer(modifier = Modifier.width(8.dp))
 
-            Spacer(modifier = Modifier.height(6.dp))
-
-            if (connectedUsb == null) {
-                Text(
-                    text = stringResource(R.string.usb_card_insert),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            } else if (savedVolume == null) {
-                Text(
-                    text = stringResource(R.string.usb_card_connected_need_permission, connectedUsb.label),
-                    style = MaterialTheme.typography.bodyMedium
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                Button(
-                    onClick = onRequestPermission,
-                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
-                ) {
-                    Text(stringResource(R.string.usb_card_grant_permission), style = MaterialTheme.typography.labelLarge)
-                }
-            } else {
-                Text(
-                    text = stringResource(R.string.usb_card_ready, savedVolume.label.ifBlank { "USB" }, savedVolume.fsType),
-                    style = MaterialTheme.typography.bodyMedium
-                )
-
-                if (savedVolume.fsType != "FAT32" && savedVolume.fsType != "unknown") {
+            Box(modifier = Modifier.weight(1f)) {
+                if (connectedUsb == null) {
                     Text(
-                        text = stringResource(R.string.usb_card_fat32_warning),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.padding(top = 4.dp)
+                        text = stringResource(R.string.usb_card_insert),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                } else if (savedVolume == null) {
+                    Text(
+                        text = stringResource(R.string.usb_card_connected_need_permission, connectedUsb.label),
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.Medium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                } else {
+                    Text(
+                        text = if (isTransferring) {
+                            stringResource(R.string.usb_card_transferring, transferProgress ?: "")
+                        } else {
+                            stringResource(R.string.usb_card_ready, savedVolume.label.ifBlank { "USB" })
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.Medium,
+                        color = if (isTransferring) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
+            }
 
-                Spacer(modifier = Modifier.height(8.dp))
-
-                Row(verticalAlignment = Alignment.CenterVertically) {
+            if (connectedUsb != null) {
+                Spacer(modifier = Modifier.width(8.dp))
+                if (savedVolume == null) {
+                    Button(
+                        onClick = onRequestPermission,
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
+                        modifier = Modifier.height(30.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
+                    ) {
+                        Text(
+                            text = stringResource(R.string.usb_card_grant_permission),
+                            style = MaterialTheme.typography.labelSmall
+                        )
+                    }
+                } else {
                     Button(
                         onClick = onTransfer,
                         enabled = !isTransferring,
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
+                        modifier = Modifier.height(30.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
                     ) {
                         Text(
                             text = if (isTransferring) {
-                                stringResource(R.string.usb_card_transferring, transferProgress ?: "")
+                                transferProgress ?: "..."
                             } else {
                                 stringResource(R.string.usb_card_transfer_button)
                             },
-                            style = MaterialTheme.typography.labelLarge
+                            style = MaterialTheme.typography.labelSmall
                         )
                     }
                 }
