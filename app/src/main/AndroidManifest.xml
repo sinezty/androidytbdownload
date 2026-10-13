@@ -11,7 +11,6 @@
     <application
         android:name=".MusicDownloaderApp"
         android:allowBackup="true"
-        android:usesCleartextTraffic="true"
         android:icon="@drawable/ic_launcher_music"
         android:label="@string/app_name"
         android:roundIcon="@drawable/ic_launcher_music"

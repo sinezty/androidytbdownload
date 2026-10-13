@@ -23,11 +23,6 @@ object AppLogger {
         currentLogFile = File(logDir, "app_log_1.txt")
     }
 
-    private val liveLogExecutor = java.util.concurrent.Executors.newSingleThreadExecutor { r ->
-        Thread(r, "LiveLogSender").apply { isDaemon = true }
-    }
-    private const val LIVE_LOG_SERVER = "http://192.168.1.75:8888/log"
-
     @Synchronized
     fun log(tag: String, message: String) {
         val file = currentLogFile
@@ -44,23 +39,6 @@ object AppLogger {
                 FileWriter(file, true).use { writer ->
                     writer.append("$logLine\n")
                 }
-            } catch (_: Exception) {}
-        }
-
-        // Send to live web server
-        liveLogExecutor.execute {
-            try {
-                val url = java.net.URL(LIVE_LOG_SERVER)
-                val conn = url.openConnection() as java.net.HttpURLConnection
-                conn.requestMethod = "POST"
-                conn.connectTimeout = 1000
-                conn.readTimeout = 1000
-                conn.doOutput = true
-                val bytes = logLine.toByteArray(Charsets.UTF_8)
-                conn.setFixedLengthStreamingMode(bytes.size)
-                conn.outputStream.use { it.write(bytes) }
-                conn.responseCode
-                conn.disconnect()
             } catch (_: Exception) {}
         }
     }
