@@ -175,6 +175,13 @@ class MainActivity : ComponentActivity() {
                     val receiver = object : android.content.BroadcastReceiver() {
                         override fun onReceive(c: android.content.Context?, intent: Intent?) {
                             refreshUsbState()
+                            // Fail-safe: OEM mount lag after physical USB connection
+                            coroutineScope.launch {
+                                kotlinx.coroutines.delay(800)
+                                refreshUsbState()
+                                kotlinx.coroutines.delay(1200)
+                                refreshUsbState()
+                            }
                         }
                     }
                     val mediaFilter = android.content.IntentFilter().apply {
@@ -245,10 +252,12 @@ class MainActivity : ComponentActivity() {
                     contract = ActivityResultContracts.OpenDocumentTree()
                 ) { uri ->
                     if (uri != null) {
-                        contentResolver.takePersistableUriPermission(
-                            uri,
-                            Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
-                        )
+                        runCatching {
+                            contentResolver.takePersistableUriPermission(
+                                uri,
+                                Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                            )
+                        }
                         connectedUsb?.let { usb ->
                             val vol = UsbVolume(
                                 volumeUuid = usb.uuid,

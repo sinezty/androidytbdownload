@@ -10,6 +10,12 @@ All notable changes to this project will be documented in this file.
 - **Dynamic Real-Time USB Detection:** Registered hardware `BroadcastReceiver` and Android 11+ `StorageManager.StorageVolumeCallback` alongside `ON_RESUME` lifecycle triggers for immediate UI response upon USB insertion.
 - **Download Speed Optimization:** Configured yt-dlp with `--extractor-args "youtube:player_client=android,web"` to eliminate YouTube throttling, plus `--concurrent-fragments 4` for high-speed multi-threaded downloads.
 - **Compact High-DPI UI:** Streamlined USB status bar and header into a sleek, minimal single-row component, removing intrusive FAT32 text blocks.
+- **Fail-Safe & Edge-Case Protection:**
+  - `Mutex` synchronization preventing concurrent write race conditions between background service and UI.
+  - Interrupted/incomplete file validation on USB (detects and cleans up incomplete or 0-byte files before writing).
+  - SAF `renameTo` OEM fallback: seamlessly falls back to direct creation for Android skins where document rename is unsupported on external OTG.
+  - Multi-stage mount lag compensation: staggered delayed re-checks (800ms & 2000ms) after physical USB connection.
+  - Multi-client yt-dlp fallbacks (`android,ios,web`) with 5x automatic fragment/network retries and SSL fallback.
 
 ## [1.0.0] - 2026-10-12
 
