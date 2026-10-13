@@ -94,76 +94,62 @@ class UsbRepository(
         onProgress: (copied: Int, total: Int) -> Unit = { _, _ -> }
     ): Boolean = transferMutex.withLock {
         withContext(Dispatchers.IO) {
+            com.baris.musicdownloader.util.AppLogger.log("UsbRepo", "transferSongToUsb start: ${song.fileName}")
             val localFile = File(song.filePath)
-            if (!localFile.exists() || localFile.length() == 0L) return@withContext false
+            if (!localFile.exists() || localFile.length() == 0L) {
+                com.baris.musicdownloader.util.AppLogger.log("UsbRepo", "Local file missing or empty: ${song.filePath}")
+                return@withContext false
+            }
 
-            val rootTree = DocumentFile.fromTreeUri(context, treeUri) ?: return@withContext false
-            if (!rootTree.canWrite()) return@withContext false
+            val rootTree = DocumentFile.fromTreeUri(context, treeUri)
+            if (rootTree == null || !rootTree.canWrite()) {
+                com.baris.musicdownloader.util.AppLogger.log("UsbRepo", "Cannot write to treeUri: $treeUri (rootTree=$rootTree)")
+                return@withContext false
+            }
 
-            // Directly write to root of USB drive
-            val targetDir = rootTree
             val targetName = song.fileName.ifBlank { localFile.name }
 
-            // Check if already exists on USB
-            val existingFile = targetDir.findFile(targetName)
+            val existingFile = rootTree.findFile(targetName)
             if (existingFile != null) {
-                // Fail-safe: Check if file is complete (not 0 bytes and close to local file size)
                 val isComplete = existingFile.length() > 0 && existingFile.length() >= (localFile.length() * 0.9)
                 if (isComplete && !overwrite) {
+                    com.baris.musicdownloader.util.AppLogger.log("UsbRepo", "File already exists and is complete: $targetName (${existingFile.length()} bytes)")
                     usbDao.insertTransfer(Transfer(song.videoId, volumeUuid))
                     return@withContext true
                 } else {
-                    // Corrupted or incomplete from previous transfer, delete before re-writing
+                    com.baris.musicdownloader.util.AppLogger.log("UsbRepo", "Deleting existing/incomplete file: $targetName")
                     runCatching { existingFile.delete() }
                 }
             }
 
-            // Safe write: write to temp file first
-            val tempName = "$targetName.tmp"
-            val oldTemp = targetDir.findFile(tempName)
-            runCatching { oldTemp?.delete() }
-
-            val tempFile = targetDir.createFile("audio/mpeg", tempName) ?: run {
-                // If temp file creation fails, try direct creation
-                targetDir.createFile("audio/mpeg", targetName)
-            } ?: return@withContext false
+            com.baris.musicdownloader.util.AppLogger.log("UsbRepo", "Creating file on USB root: $targetName")
+            val targetFile = rootTree.createFile("audio/mpeg", targetName)
+            if (targetFile == null) {
+                com.baris.musicdownloader.util.AppLogger.log("UsbRepo", "Failed to create targetFile: $targetName")
+                return@withContext false
+            }
 
             var success = false
             try {
-                context.contentResolver.openOutputStream(tempFile.uri)?.use { output ->
+                com.baris.musicdownloader.util.AppLogger.log("UsbRepo", "Writing ${localFile.length()} bytes to USB...")
+                val startTime = System.currentTimeMillis()
+                context.contentResolver.openOutputStream(targetFile.uri)?.use { output ->
                     FileInputStream(localFile).use { input ->
-                        input.copyTo(output)
-                    }
-                    output.flush()
-                }
-
-                if (tempFile.name == targetName) {
-                    // Created directly with target name
-                    success = true
-                } else {
-                    // Try rename temp to targetName
-                    success = tempFile.renameTo(targetName)
-                    if (!success) {
-                        // Fail-safe for OEM ROMs where SAF renameTo is unsupported on external USB OTG
-                        val directFile = targetDir.createFile("audio/mpeg", targetName)
-                        if (directFile != null) {
-                            context.contentResolver.openOutputStream(directFile.uri)?.use { out ->
-                                FileInputStream(localFile).use { inp -> inp.copyTo(out) }
-                                out.flush()
-                            }
-                            success = true
+                        val buffer = ByteArray(64 * 1024)
+                        var bytesRead: Int
+                        while (input.read(buffer).also { bytesRead = it } != -1) {
+                            output.write(buffer, 0, bytesRead)
                         }
-                        runCatching { tempFile.delete() }
+                        output.flush()
                     }
                 }
-
-                if (success) {
-                    usbDao.insertTransfer(Transfer(song.videoId, volumeUuid))
-                } else {
-                    runCatching { tempFile.delete() }
-                }
+                val duration = System.currentTimeMillis() - startTime
+                com.baris.musicdownloader.util.AppLogger.log("UsbRepo", "Successfully wrote $targetName in ${duration}ms")
+                success = true
+                usbDao.insertTransfer(Transfer(song.videoId, volumeUuid))
             } catch (e: Exception) {
-                runCatching { tempFile.delete() }
+                com.baris.musicdownloader.util.AppLogger.log("UsbRepo", "Exception writing to USB: ${e.message}")
+                runCatching { targetFile.delete() }
                 success = false
             }
 

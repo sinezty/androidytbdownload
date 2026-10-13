@@ -227,25 +227,38 @@ class MainActivity : ComponentActivity() {
                 }
 
                 // Automatic background transfer when USB is ready
-                LaunchedEffect(savedUsbVolume?.volumeUuid, songs, transferredVideoIds) {
+                val doneSongCount = songs.count { it.status == SongStatus.DONE }
+                LaunchedEffect(savedUsbVolume?.volumeUuid, doneSongCount) {
                     val vol = savedUsbVolume ?: return@LaunchedEffect
                     if (isTransferring) return@LaunchedEffect
                     val doneSongs = songs.filter { it.status == SongStatus.DONE && File(it.filePath).exists() }
-                    val untransferred = doneSongs.filter { it.videoId !in transferredVideoIds }
-                    if (untransferred.isEmpty()) return@LaunchedEffect
+                    if (doneSongs.isEmpty()) return@LaunchedEffect
 
-                    isTransferring = true
-                    val uri = Uri.parse(vol.treeUri)
-                    for ((index, song) in untransferred.withIndex()) {
-                        transferProgressText = "${index + 1}/${untransferred.size}"
-                        usbRepository.transferSongToUsb(
-                            song = song,
-                            treeUri = uri,
-                            volumeUuid = vol.volumeUuid
-                        )
+                    try {
+                        isTransferring = true
+                        com.baris.musicdownloader.util.AppLogger.log("UsbSync", "Auto-transfer check: ${doneSongs.size} done songs")
+                        val uri = Uri.parse(vol.treeUri)
+                        val untransferred = doneSongs.filter { !usbRepository.isTransferred(it.videoId, vol.volumeUuid) }
+                        if (untransferred.isEmpty()) {
+                            com.baris.musicdownloader.util.AppLogger.log("UsbSync", "All ${doneSongs.size} songs are already transferred")
+                            return@LaunchedEffect
+                        }
+                        com.baris.musicdownloader.util.AppLogger.log("UsbSync", "Transferring ${untransferred.size} untransferred songs")
+                        for ((index, song) in untransferred.withIndex()) {
+                            transferProgressText = "${index + 1}/${untransferred.size}"
+                            usbRepository.transferSongToUsb(
+                                song = song,
+                                treeUri = uri,
+                                volumeUuid = vol.volumeUuid
+                            )
+                        }
+                    } catch (e: Exception) {
+                        com.baris.musicdownloader.util.AppLogger.log("UsbSync", "Auto-transfer exception: ${e.message}")
+                    } finally {
+                        isTransferring = false
+                        transferProgressText = null
+                        com.baris.musicdownloader.util.AppLogger.log("UsbSync", "Auto-transfer finished, isTransferring reset to false")
                     }
-                    isTransferring = false
-                    transferProgressText = null
                 }
 
                 val usbTreeLauncher = rememberLauncherForActivityResult(
@@ -338,23 +351,30 @@ class MainActivity : ComponentActivity() {
                                 val vol = savedUsbVolume ?: return@UsbCard
                                 val uri = Uri.parse(vol.treeUri)
                                 coroutineScope.launch {
-                                    isTransferring = true
-                                    val doneSongs = songs.filter { it.status == SongStatus.DONE && File(it.filePath).exists() }
-                                    var copied = 0
-                                    val total = doneSongs.size
-
-                                    for ((index, song) in doneSongs.withIndex()) {
-                                        transferProgressText = "${index + 1}/$total"
-                                        val ok = usbRepository.transferSongToUsb(
-                                            song = song,
-                                            treeUri = uri,
-                                            volumeUuid = vol.volumeUuid
-                                        )
-                                        if (ok) copied++
+                                    if (isTransferring) return@launch
+                                    try {
+                                        isTransferring = true
+                                        val doneSongs = songs.filter { it.status == SongStatus.DONE && File(it.filePath).exists() }
+                                        var copied = 0
+                                        val total = doneSongs.size
+                                        com.baris.musicdownloader.util.AppLogger.log("UsbManual", "Manual transfer started for $total songs")
+                                        for ((index, song) in doneSongs.withIndex()) {
+                                            transferProgressText = "${index + 1}/$total"
+                                            val ok = usbRepository.transferSongToUsb(
+                                                song = song,
+                                                treeUri = uri,
+                                                volumeUuid = vol.volumeUuid
+                                            )
+                                            if (ok) copied++
+                                        }
+                                        Toast.makeText(context, context.getString(R.string.usb_transfer_success, copied), Toast.LENGTH_SHORT).show()
+                                    } catch (e: Exception) {
+                                        com.baris.musicdownloader.util.AppLogger.log("UsbManual", "Manual transfer error: ${e.message}")
+                                    } finally {
+                                        isTransferring = false
+                                        transferProgressText = null
+                                        com.baris.musicdownloader.util.AppLogger.log("UsbManual", "Manual transfer finished, isTransferring reset to false")
                                     }
-                                    isTransferring = false
-                                    transferProgressText = null
-                                    Toast.makeText(context, context.getString(R.string.usb_transfer_success, copied), Toast.LENGTH_SHORT).show()
                                 }
                             }
                         )
@@ -404,17 +424,21 @@ class MainActivity : ComponentActivity() {
                                             val vol = savedUsbVolume ?: return@SongItemCard
                                             val uri = Uri.parse(vol.treeUri)
                                             coroutineScope.launch {
-                                                isTransferring = true
-                                                val ok = usbRepository.transferSongToUsb(
-                                                    song = song,
-                                                    treeUri = uri,
-                                                    volumeUuid = vol.volumeUuid
-                                                )
-                                                isTransferring = false
-                                                if (ok) {
-                                                    Toast.makeText(context, context.getString(R.string.usb_single_success, song.titleOriginal), Toast.LENGTH_SHORT).show()
-                                                } else {
-                                                    Toast.makeText(context, context.getString(R.string.usb_single_failed), Toast.LENGTH_SHORT).show()
+                                                if (isTransferring) return@launch
+                                                try {
+                                                    isTransferring = true
+                                                    val ok = usbRepository.transferSongToUsb(
+                                                        song = song,
+                                                        treeUri = uri,
+                                                        volumeUuid = vol.volumeUuid
+                                                    )
+                                                    if (ok) {
+                                                        Toast.makeText(context, context.getString(R.string.usb_single_success, song.titleOriginal), Toast.LENGTH_SHORT).show()
+                                                    } else {
+                                                        Toast.makeText(context, context.getString(R.string.usb_single_failed), Toast.LENGTH_SHORT).show()
+                                                    }
+                                                } finally {
+                                                    isTransferring = false
                                                 }
                                             }
                                         },

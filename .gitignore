@@ -21,3 +21,4 @@ keystore.properties
 .DS_Store
 Thumbs.db
 *.log
+live_logs.txt
