@@ -1,12 +1,12 @@
-# AndroidYoutubeMp3Downloader
+# Music Downloader (AndroidYoutubeMp3Downloader)
 
 <p align="center">
-  <img src="docs/icon.svg" width="96" height="96" alt="AndroidYoutubeMp3Downloader Logo" />
+  <img src="docs/icon.svg" width="96" height="96" alt="Music Downloader Logo" />
 </p>
 
 <p align="center">
-  <b>High-Speed YouTube-to-MP3 Downloader & Automotive USB OTG Synchronizer for Android</b><br>
-  <i>Built natively with Jetpack Compose, Material 3, embedded yt-dlp, and 64-bit native FFmpeg.</i>
+  <b>One-Tap YouTube Music Downloader & Car USB Flash Drive Synchronizer for Android</b><br>
+  <i>Designed to be simple, ad-free, and easy enough for anyone — especially parents and seniors — to use without headaches.</i>
 </p>
 
 <p align="center">
@@ -15,12 +15,10 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Version-v2.0.0-E50914?style=flat-square" alt="Version" />
-  <img src="https://img.shields.io/badge/Platform-Android_10+-3DDC84?style=flat-square&logo=android&logoColor=white" alt="Platform" />
-  <img src="https://img.shields.io/badge/Language-Kotlin_2.0-7F52FF?style=flat-square&logo=kotlin&logoColor=white" alt="Kotlin" />
-  <img src="https://img.shields.io/badge/UI-Jetpack_Compose_Material_3-4285F4?style=flat-square&logo=jetpackcompose&logoColor=white" alt="Compose" />
-  <img src="https://img.shields.io/badge/Engine-yt--dlp_+_FFmpeg-FF0000?style=flat-square&logo=youtube&logoColor=white" alt="Engine" />
-  <img src="https://img.shields.io/badge/License-MIT-blue?style=flat-square" alt="License" />
+  <img src="https://img.shields.io/badge/Ease_of_Use-Very_Simple-brightgreen?style=flat-square" alt="Ease of Use" />
+  <img src="https://img.shields.io/badge/Ads-Zero_Ads-blue?style=flat-square" alt="Ads" />
+  <img src="https://img.shields.io/badge/Car_Stereo-100%25_Compatible-orange?style=flat-square" alt="Car Stereo" />
+  <img src="https://img.shields.io/badge/Version-v2.0.0-red?style=flat-square" alt="Version" />
 </p>
 
 ---
@@ -30,126 +28,72 @@
 <table align="center">
   <tr>
     <td align="center" width="25%">
-      <b>Library & Download Queue</b><br><br>
+      <b>Downloaded Songs</b><br><br>
       <img src="docs/screenshots/01_playlist_view.png" width="220" alt="Track List" />
     </td>
     <td align="center" width="25%">
-      <b>Embedded Media Player</b><br><br>
-      <img src="docs/screenshots/02_mini_player.png" width="220" alt="ExoPlayer" />
+      <b>Built-in Music Player</b><br><br>
+      <img src="docs/screenshots/02_mini_player.png" width="220" alt="Player" />
     </td>
     <td align="center" width="25%">
-      <b>Advanced / Secret Settings</b><br><br>
-      <img src="docs/screenshots/03_settings.png" width="220" alt="Settings Dialog" />
+      <b>Settings Menu</b><br><br>
+      <img src="docs/screenshots/03_settings.png" width="220" alt="Settings" />
     </td>
     <td align="center" width="25%">
-      <b>Minimalist Empty State</b><br><br>
-      <img src="docs/screenshots/04_empty_state.png" width="220" alt="Empty State" />
+      <b>Welcome Screen</b><br><br>
+      <img src="docs/screenshots/04_empty_state.png" width="220" alt="Welcome" />
     </td>
   </tr>
 </table>
 
 ---
 
-## 📖 Overview
+## 🎯 What Does This App Do?
 
-**AndroidYoutubeMp3Downloader** is an Android application engineered for zero-friction audio extraction and vehicle audio playback. Designed with accessibility, speed, and automotive hardware compatibility in mind, it transforms the YouTube sharing experience into an automated, background pipeline: from high-speed 320 kbps MP3 extraction to car-compatible ID3 tag sanitization and **autonomous USB OTG synchronization**.
+While browsing YouTube, whenever you hear a song or playlist you love, this app saves it to your phone in high quality and **automatically copies it to your USB flash drive** so you can plug it straight into your car stereo.
 
-No complex configurations required: simply tap **Share ➔ Music Downloader** inside the official YouTube app. The track downloads in the background, metadata is sanitized for vehicle media compatibility, and it is automatically written to the root directory of any connected USB drive.
-
----
-
-## 🚀 Key Features
-
-### ⚡ Zero-Friction High-Speed Downloading
-* **Native Share Sheet Integration:** Share any video or playlist link directly from the YouTube app to initiate queueing instantly.
-* **YouTube Throttling Bypass:** Overcomes bandwidth limits imposed on web players by leveraging a multi-client fallback pipeline (`android, ios, web`) and 4-channel parallel fragment downloading (`--concurrent-fragments 4`). Downloads complete in seconds.
-* **Full Playlist Support:** Detects playlist links and queues entire albums or collections with a single confirmation.
-* **Foreground Service Architecture:** Downloads proceed uninterrupted even when the device is locked or when switching between apps.
-
-### 🚗 100% Car Audio & Head-Unit Compatibility
-* **Automated ASCII Character Normalization:** Legacy vehicular stereos, marine receivers, and embedded infotainment screens often garble non-ASCII characters. Non-English and Turkish characters (`Ş ➔ S`, `ı ➔ i`, `ğ ➔ g`, `ü ➔ u`, `ö ➔ o`, `ç ➔ c`) are cleanly normalized to prevent `?` or corrupted display artifacts.
-* **Strict ID3v2.3 ISO-8859-1 Tagging:** Writes tags adhering strictly to the universal automotive standard, eliminating encoding crashes on legacy car dashboards.
-* **Embedded 300x300 Album Art:** Video thumbnails are cropped to square and embedded directly into the MP3 metadata via native FFmpeg.
-
-### 💾 Smart USB OTG Flash Drive Management
-* **Direct Root Directory Sync:** Saves tracks directly to the USB drive root (`/`), avoiding deep nested folders that confuse older car stereos.
-* **Automatic Background Sync:** If a USB drive is attached, newly finished downloads are written automatically to the flash drive in the background without needing manual user intervention.
-* **Real-Time Hardware Detection:** Hardware `BroadcastReceiver` and modern `StorageVolumeCallback` provide instantaneous UI status updates whenever a drive is plugged or unplugged.
-* **Duplicate & Corrupt File Guard:** Skips already copied tracks and detects/repairs incomplete files caused by early drive removals.
-* **Concurrency Lock (`Mutex`):** Protects the filesystem from concurrent write conflicts between background download services and manual UI actions.
-
-### 🎨 Modern, Compact & Accessible UI
-* **Jetpack Compose & Material 3:** Dark theme with high contrast, optimized for visibility and one-handed operation.
-* **Built-in ExoPlayer Mini-Player:** Immediate in-app audio preview with seek bar, play/pause, and track skip controls.
-* **Bilingual Localization:** Automatically adapts to English or Turkish based on device system settings.
-* **Compact Status Bar:** Tailored for high-DPI screens without consuming excessive vertical space.
+No complicated settings, confusing menus, or annoying pop-up ads. Large text, clear buttons, and high contrast make it effortless to use for seniors and non-tech-savvy users.
 
 ---
 
-## 🛠️ Tech Stack & Architecture
+## ✨ Why People Love It
 
-| Layer | Technology | Details |
-|---|---|---|
-| **UI** | Jetpack Compose + Material 3 | Declarative, reactive UI components |
-| **Image Loading** | Coil Compose 2.7.0 | Memory caching and asynchronous rendering |
-| **Extraction Engine** | `youtubedl-android` 0.18.1 | Embedded Python 3.8 + yt-dlp runtime |
-| **Transcoding** | Native FFmpeg (`arm64-v8a`) | 64-bit compiled audio extraction & ID3 embedding |
-| **Database** | Room 2.6.1 + KSP | SQLite track history & persistent volume storage |
-| **Preferences** | DataStore Preferences 1.1.1 | Type-safe user settings |
-| **Playback** | AndroidX Media3 ExoPlayer 1.5.0 | Low-latency native audio playback |
-| **Background Tasks** | WorkManager 2.10.0 | Daily silent yt-dlp binary updates |
-| **Concurrency** | Kotlin Coroutines + StateFlow | Reactive streams and background thread pools |
-| **Optimization** | ProGuard / R8 Shrinkage | Shrunk from 118 MB down to ~58 MB with reflection protections |
+* 👆 **Download in 3 Simple Steps:** Open song in YouTube ➔ tap **Share** ➔ choose **Music Downloader**. Done!
+* 🚗 **100% Car Stereo Compatible:** Car dashboards often garble non-English characters or fail to display titles properly. The app cleans up track titles into car-friendly formats and embeds square album art automatically.
+* 🔌 **Auto-Copies to USB:** Plug in a USB thumb drive using an OTG adapter, and the app automatically copies all your songs directly to the drive. No computer needed!
+* 🎧 **Built-in Music Player:** Listen to your downloaded songs directly inside the app with a simple play/pause and progress bar.
+* 📦 **One-Tap Playlist Downloads:** Share full album or playlist links to download 20, 30, or more songs in sequence automatically.
+* 🛡️ **Completely Safe & Ad-Free:** No pop-up advertisements, subscriptions, or hidden charges.
 
 ---
 
-## 📲 Installation
+## 📱 How to Use
 
-### Pre-built APK (Recommended)
-1. Grab the latest release APK from the [Releases](../../releases) tab:
-   - **`MuzikIndirici-v2.0.0-release.apk`**
-2. Install via ADB or by opening the file directly on your device:
-   ```bash
-   adb install -r MuzikIndirici-v2.0.0-release.apk
-   ```
-3. Grant notification permissions on first launch and set battery optimization to *Unrestricted* to allow smooth background downloads.
+1. **Open YouTube:** Find the video or playlist you want to listen to.
+2. **Tap Share:** Tap the **Share** button under the video.
+3. **Select Music Downloader:** Tap the **Music Downloader** icon in the share menu.
+4. **Relax:** The app takes care of the rest in the background. Plug your USB drive into your car and enjoy!
 
 ---
 
-## 💻 Building from Source
+## 📥 How to Install
 
-### Prerequisites
-* Android Studio Ladybug (2024.2+) or later
-* JDK 17
-* Android SDK Platform 35
-* `arm64-v8a` target device or emulator
-
-```bash
-# Clone the repository
-git clone https://github.com/sinezty/androidytbdownload.git
-cd androidytbdownload
-
-# Debug build:
-./gradlew assembleDebug
-
-# Optimized signed release build:
-./gradlew assembleRelease
-```
-
-The resulting binary will be located at `app/build/outputs/apk/release/app-release.apk`.
+1. Download the latest installer (**`MuzikIndirici-v2.0.0-release.apk`**) from the [Releases tab](../../releases).
+2. Tap the downloaded file on your phone and press **Install**.
+3. When opened for the first time, allow **Notification Permission** so the app can let you know when downloads finish.
+4. You are ready to download your favorite music!
 
 ---
 
 ## 👨‍💻 Developer
 
-**BarışY**
-* GitHub: [@sinezty](https://github.com/sinezty)
-* Project Repository: [androidytbdownload](https://github.com/sinezty/androidytbdownload)
+Developed with care by **BarışY** to make life easier for our families and music lovers:
 
-Contributions, feature suggestions, and bug reports are welcome via [Issues](../../issues)!
+* **Developer Profile:** [@sinezty](https://github.com/sinezty)
+* **Source Code:** [sinezty/androidytbdownload](https://github.com/sinezty/androidytbdownload)
 
 ---
 
 ## 📄 License
 
-This project is licensed under the **MIT License** - see the [LICENSE](LICENSE) file for details.
+This project is licensed under the free and open-source **MIT License**.
