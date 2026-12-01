@@ -78,7 +78,7 @@ Karmaşık menüler, kafa karıştıran butonlar ve sinir bozucu reklamlar yoktu
 
 ## 📥 Nasıl Yüklenir?
 
-1. [Buraya tıklayarak](../../releases) en güncel kurulum dosyasını (**`MuzikIndirici-v2.0.0-release.apk`**) telefonunuza indirin.
+1. [Buraya tıklayarak](https://github.com/sinezty/androidytbdownload/releases) en güncel kurulum dosyasını (**`MuzikIndirici-v2.0.0-release.apk`**) telefonunuza indirin.
 2. İndirilen dosyaya dokunun ve gelen ekranda **Yükle** deyin.
 3. Uygulamayı ilk kez açtığınızda şarkıların indiğini size haber verebilmesi için **Bildirim İzni**'ne izin verin.
 4. Artık dilediğiniz gibi müzik indirmeye başlayabilirsiniz!

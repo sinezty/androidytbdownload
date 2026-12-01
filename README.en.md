@@ -78,7 +78,7 @@ No complicated settings, confusing menus, or annoying pop-up ads. Large text, cl
 
 ## 📥 How to Install
 
-1. Download the latest installer (**`MuzikIndirici-v2.0.0-release.apk`**) from the [Releases tab](../../releases).
+1. Download the latest installer (**`MuzikIndirici-v2.0.0-release.apk`**) from the [Releases tab](https://github.com/sinezty/androidytbdownload/releases).
 2. Tap the downloaded file on your phone and press **Install**.
 3. When opened for the first time, allow **Notification Permission** so the app can let you know when downloads finish.
 4. You are ready to download your favorite music!
